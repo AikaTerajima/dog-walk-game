@@ -199,3 +199,532 @@
         } else {
           ctx.beginPath();
           ctx.moveTo(tx - t.scale / 3, baseY - trunkH + 6);
+          ctx.lineTo(tx, crownY - 14);
+          ctx.lineTo(tx + t.scale / 3, baseY - trunkH + 6);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawBirds() {
+      ctx.strokeStyle = "rgba(85, 105, 130, 0.75)";
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = "round";
+      for (const b of birds) {
+        const flap = Math.sin(b.wingTick * 0.35) * 6;
+        ctx.beginPath();
+        ctx.arc(b.x - 5, b.y + 1 + flap, 5, Math.PI * 1.1, Math.PI * 1.95);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(b.x + 5, b.y + 1 + flap, 5, Math.PI * 1.05, Math.PI * 1.9);
+        ctx.stroke();
+      }
+    }
+
+    function drawWinds() {
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = "round";
+      for (const w of winds) {
+        ctx.strokeStyle = `rgba(255, 255, 255, ${w.alpha / 255})`;
+        ctx.beginPath();
+        ctx.moveTo(w.x, w.y);
+        ctx.lineTo(w.x + w.length, w.y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(w.x + w.length - 2, w.y - 3, 5, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.stroke();
+      }
+    }
+
+    function drawDog(x, y, w, h, isBoss) {
+      const tailSpeed = !isBoss && (happyAnim > 0 || charmAnim > 0) ? 0.85 : 0.28;
+      const tailWag = Math.sin(legAnim * tailSpeed) * (isBoss ? 10 : 8);
+
+      ctx.strokeStyle = isBoss ? "#553726" : "#c3844a";
+      ctx.lineWidth = isBoss ? 7 : 6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      if (isBoss) {
+        ctx.moveTo(x + w - 4, y + 32);
+        ctx.lineTo(x + w + 16, y + 14 + tailWag);
+      } else {
+        ctx.moveTo(x + 4, y + 20);
+        ctx.lineTo(x - 13, y + 4 + tailWag);
+      }
+      ctx.stroke();
+
+      const bodyY = y + (isBoss ? 25 : 13);
+      const bodyH = h - (isBoss ? 30 : 18);
+      ctx.fillStyle = isBoss ? "#6e4b37" : "#e0a466";
+      roundRect(ctx, x, bodyY, w, bodyH, 18);
+      ctx.fill();
+
+      if (!isBoss) {
+        ctx.fillStyle = "#e14b55";
+        roundRect(ctx, x + w - 20, bodyY + 1, 14, 7, 4);
+        ctx.fill();
+        ctx.fillStyle = "#facd41";
+        ctx.beginPath();
+        ctx.arc(x + w - 9.5, bodyY + 9.5, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const headSize = isBoss ? 52 : 34;
+      const headX = isBoss ? x - 12 : x + w - 24;
+      const headY = isBoss ? y : y - 9;
+      ctx.fillStyle = isBoss ? "#6e4b37" : "#e4aa6e";
+      ctx.beginPath();
+      ctx.arc(headX + headSize / 2, headY + headSize / 2, headSize / 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = isBoss ? "#462d1e" : "#986236";
+      ctx.beginPath();
+      ctx.ellipse(
+        headX + (isBoss ? 41 : 6.5),
+        headY + (isBoss ? 12 : 9),
+        isBoss ? 9 : 6.5,
+        isBoss ? 13 : 10,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+
+      if (!isBoss) {
+        ctx.fillStyle = "#faeada";
+        ctx.beginPath();
+        ctx.ellipse(headX + 25, headY + 20.5, 9, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(255, 145, 160, 0.75)";
+        ctx.beginPath();
+        ctx.ellipse(headX + 13.5, headY + 19.5, 3.5, 2.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (isBoss && bossDefeatedAnim) {
+        ctx.fillStyle = "#ff508c";
+        ctx.font = "bold 18px sans-serif";
+        ctx.fillText("♥", headX + 12, headY + 26);
+      } else if (!isBoss && (happyAnim > 0 || charmAnim > 0)) {
+        ctx.strokeStyle = "#3c2319";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(headX + 18.5, headY + 13.5, 4.5, Math.PI, 0);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = "#2d1e19";
+        const r = isBoss ? 3.5 : 3;
+        const ex = headX + (isBoss ? 17.5 : 19);
+        const ey = headY + (isBoss ? 21.5 : 12);
+        ctx.beginPath();
+        ctx.arc(ex, ey, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(ex + 1, ey - 1, isBoss ? 1.5 : 1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#3c2319";
+      if (isBoss) {
+        ctx.beginPath();
+        ctx.ellipse(headX + 5.5, headY + 28.5, 3.5, 2.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(headX + 32, headY + 17.5, 3, 2.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (barkAnim > 0) {
+          ctx.fillStyle = "#eb5f6e";
+          ctx.beginPath();
+          ctx.ellipse(headX + 30, headY + 23.5, 4, 3.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.fillStyle = isBoss ? "#5a3c28" : "#c3844a";
+      const offset = Math.sin(legAnim * 0.25) * (isBoss ? 8 : 5);
+      const legW = isBoss ? 14 : 9;
+      const legH = isBoss ? 22 : 12;
+      ctx.fillRect(x + (isBoss ? 12 : 8) + offset, y + h - legH, legW, legH);
+      ctx.fillRect(x + w - (isBoss ? 28 : 16) - offset, y + h - legH, legW, legH);
+
+      if (!isBoss) {
+        ctx.font = "bold 16px sans-serif";
+        if (charmAnim > 0) {
+          ctx.fillStyle = "#ff6496";
+          ctx.fillText("すりすり♪", x, y - 18);
+        } else if (happyAnim > 0) {
+          ctx.fillStyle = "#ff8c28";
+          ctx.fillText("わーい♪", x, y - 18);
+        } else if (barkAnim > 0) {
+          ctx.fillStyle = "#325ab4";
+          ctx.fillText("ワン！", x + w, y - 16);
+        }
+      }
+    }
+
+    function drawObject(obj) {
+      let drawY = obj.y;
+      if (obj.kind === Kind.SQUIRREL) {
+        drawY += Math.sin(obj.animTick * 0.35) * 6;
+      }
+
+      switch (obj.kind) {
+        case Kind.KCAL:
+          ctx.fillStyle = "#d2823c";
+          roundRect(ctx, obj.x, drawY, obj.w, obj.h, 8);
+          ctx.fill();
+          ctx.fillStyle = "#ffdca0";
+          ctx.beginPath();
+          ctx.arc(obj.x + 6.5, drawY + 5.5, 2.5, 0, Math.PI * 2);
+          ctx.arc(obj.x + 14.5, drawY + 10.5, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        case Kind.STONE:
+          ctx.fillStyle = "#787d87";
+          roundRect(ctx, obj.x, drawY, obj.w, obj.h, 10);
+          ctx.fill();
+          break;
+        case Kind.BONE:
+          ctx.fillStyle = "#f5f0e1";
+          roundRect(ctx, obj.x + 4, drawY + 6, obj.w - 8, obj.h - 12, 6);
+          ctx.fill();
+          for (const [ox, oy] of [
+            [obj.x + 5, drawY + 7],
+            [obj.x + 5, drawY + obj.h - 7],
+            [obj.x + obj.w - 5, drawY + 7],
+            [obj.x + obj.w - 5, drawY + obj.h - 7],
+          ]) {
+            ctx.beginPath();
+            ctx.arc(ox, oy, 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          break;
+        case Kind.TRASH:
+          ctx.fillStyle = "#5a5f69";
+          ctx.fillRect(obj.x + 4, drawY + 6, obj.w - 8, obj.h - 6);
+          ctx.fillStyle = "#464b55";
+          ctx.fillRect(obj.x, drawY, obj.w, 6);
+          break;
+        case Kind.SQUIRREL:
+          ctx.fillStyle = "#b4642d";
+          ctx.beginPath();
+          ctx.ellipse(obj.x + obj.w - 1, drawY + 1, 9, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#d78746";
+          ctx.beginPath();
+          ctx.ellipse(obj.x + obj.w - 1, drawY + 1, 5, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#cd7d41";
+          ctx.beginPath();
+          ctx.ellipse(obj.x + obj.w / 2, drawY + 4 + (obj.h - 4) / 2, (obj.w - 4) / 2, (obj.h - 4) / 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#ffebc8";
+          ctx.beginPath();
+          ctx.ellipse(obj.x + 12, drawY + 18, 6, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#b96932";
+          ctx.beginPath();
+          ctx.arc(obj.x + 8, drawY + 2, 4, 0, Math.PI * 2);
+          ctx.arc(obj.x + 18, drawY + 2, 4, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#2d1e19";
+          ctx.beginPath();
+          ctx.arc(obj.x + 8.5, drawY + 9.5, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.beginPath();
+          ctx.arc(obj.x + 8, drawY + 9, 1, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "rgba(255, 160, 160, 0.78)";
+          ctx.beginPath();
+          ctx.ellipse(obj.x + 5.5, drawY + 13.5, 2.5, 1.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#5a321e";
+          ctx.beginPath();
+          ctx.ellipse(obj.x + 3, drawY + 10.5, 2, 1.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+      }
+    }
+
+    function drawMeroGauge() {
+      const gx = WIDTH / 2 - 150;
+      const gy = 25;
+      const gw = 300;
+      const gh = 22;
+
+      ctx.fillStyle = "#fff";
+      roundRect(ctx, gx, gy, gw, gh, 10);
+      ctx.fill();
+
+      const fillW = gw * (meroGauge / 100);
+      ctx.fillStyle = "#ff69a0";
+      roundRect(ctx, gx, gy, fillW, gh, 10);
+      ctx.fill();
+
+      ctx.strokeStyle = "#b4285a";
+      ctx.lineWidth = 2;
+      roundRect(ctx, gx, gy, gw, gh, 10);
+      ctx.stroke();
+
+      ctx.fillStyle = "#b4285a";
+      ctx.font = "bold 14px sans-serif";
+      const label = bossDefeatedAnim
+        ? "メロメロ完了！♥"
+        : `メロメロ度: ${meroGauge}% (Lv.${bossesDefeated + 1})`;
+      ctx.fillText(label, gx + gw / 2 - 80, gy + 16);
+    }
+
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function updateBackgroundEffects() {
+      treeSpawnTimer--;
+      if (treeSpawnTimer <= 0) {
+        trees.push({ x: WIDTH + 60, scale: 75 + Math.floor(Math.random() * 55), roundCrown: Math.random() < 0.5 });
+        treeSpawnTimer = 150 + Math.floor(Math.random() * 170);
+      }
+      trees = trees.filter((t) => {
+        t.x -= 2.0;
+        return t.x >= -120;
+      });
+
+      birdSpawnTimer--;
+      if (birdSpawnTimer <= 0) {
+        const count = 1 + Math.floor(Math.random() * 3);
+        const baseY = 55 + Math.floor(Math.random() * 110);
+        const speed = 2.2 + Math.random() * 1.4;
+        for (let i = 0; i < count; i++) {
+          birds.push({ x: WIDTH + 20 + i * 28, y: baseY + (i % 2 === 0 ? 0 : 14), speed, wingTick: 0 });
+        }
+        birdSpawnTimer = 240 + Math.floor(Math.random() * 260);
+      }
+      birds = birds.filter((b) => {
+        b.x -= b.speed;
+        b.wingTick++;
+        return b.x >= -60;
+      });
+
+      windSpawnTimer--;
+      if (windSpawnTimer <= 0) {
+        const count = 2 + Math.floor(Math.random() * 3);
+        const baseY = 90 + Math.floor(Math.random() * 170);
+        for (let i = 0; i < count; i++) {
+          winds.push({
+            x: WIDTH + Math.random() * 80,
+            y: baseY + i * 16,
+            length: 45 + Math.random() * 45,
+            speed: 9.0 + Math.random() * 3.0,
+            alpha: 140,
+          });
+        }
+        windSpawnTimer = 130 + Math.floor(Math.random() * 170);
+      }
+      winds = winds.filter((w) => {
+        w.x -= w.speed;
+        return w.x + w.length >= -30;
+      });
+    }
+
+    function update() {
+      if (gameOver) return;
+
+      legAnim++;
+      if (charmAnim > 0) charmAnim--;
+      if (happyAnim > 0) happyAnim--;
+      if (barkAnim > 0) barkAnim--;
+
+      updateBackgroundEffects();
+
+      nextBarkTimer--;
+      if (nextBarkTimer <= 0) {
+        barkAnim = 24;
+        nextBarkTimer = 180 + Math.floor(Math.random() * 180);
+      }
+
+      if (dog.isJumping) {
+        dog.y += dog.vy;
+        dog.vy += 0.7;
+        if (dog.y >= GROUND_Y - dog.h) {
+          dog.y = GROUND_Y - dog.h;
+          dog.vy = 0;
+          dog.isJumping = false;
+          dog.jumpCount = 0;
+        }
+      }
+
+      hearts = hearts.filter((h) => {
+        h.y += h.vy;
+        h.life--;
+        return h.life > 0;
+      });
+
+      if (!bossActive && score >= nextBossScore) {
+        bossActive = true;
+        bossX = WIDTH + 40;
+        meroGauge = 0;
+        bossDefeatedAnim = false;
+        bossDefeatTimer = 0;
+        bossAttackTimer = 0;
+        nextBossAttackInterval = 40 + Math.floor(Math.random() * 35);
+        objects = [];
+      }
+
+      if (bossActive) {
+        if (bossDefeatedAnim) {
+          bossDefeatTimer++;
+          if (bossDefeatTimer % 8 === 0) {
+            hearts.push({ x: bossX + Math.random() * bossWidth, y: bossY, vy: -2.0, life: 40 });
+          }
+          if (bossDefeatTimer > 90) {
+            bossX += 6;
+            if (bossX > WIDTH + 50) {
+              bossActive = false;
+              bossesDefeated++;
+              charmGain = Math.max(4, 12 - bossesDefeated * 2);
+              score += 500;
+              nextBossScore = score + 300;
+            }
+          }
+        } else if (bossX > bossTargetX) {
+          bossX -= 4;
+        } else {
+          bossAttackTimer++;
+          if (bossAttackTimer >= nextBossAttackInterval) {
+            const kind = Math.random() < 0.5 ? Kind.STONE : Kind.BONE;
+            const yOffset = Math.floor(Math.random() * 3) * 18;
+            const speed = 8 + Math.floor(Math.random() * 3);
+            objects.push({ x: bossX - 10, y: GROUND_Y - 28 - yOffset, w: 28, h: 28, speed, kind, animTick: 0 });
+            bossAttackTimer = 0;
+            nextBossAttackInterval = 35 + Math.floor(Math.random() * 40);
+          }
+        }
+      } else {
+        if (legAnim % 10 === 0) score++;
+        spawnTimer++;
+        if (spawnTimer >= nextSpawnInterval) {
+          const roll = Math.floor(Math.random() * 100);
+          if (roll < 25) {
+            const foodY = GROUND_Y - 55 - Math.floor(Math.random() * 95);
+            objects.push({ x: WIDTH, y: foodY, w: 22, h: 16, speed: 6, kind: Kind.KCAL, animTick: 0 });
+          } else if (roll < 50) {
+            const h = 24 + Math.floor(Math.random() * 20);
+            objects.push({ x: WIDTH, y: GROUND_Y - h, w: 30, h, speed: 6, kind: Kind.STONE, animTick: 0 });
+          } else if (roll < 70) {
+            const lift = Math.random() < 0.5 ? 0 : 18;
+            objects.push({ x: WIDTH, y: GROUND_Y - 24 - lift, w: 30, h: 24, speed: 6, kind: Kind.BONE, animTick: 0 });
+          } else if (roll < 86) {
+            const h = 26 + Math.floor(Math.random() * 18);
+            objects.push({ x: WIDTH, y: GROUND_Y - h, w: 26, h, speed: 6, kind: Kind.TRASH, animTick: 0 });
+          } else {
+            objects.push({ x: WIDTH, y: GROUND_Y - 28, w: 28, h: 26, speed: 7, kind: Kind.SQUIRREL, animTick: 0 });
+          }
+          spawnTimer = 0;
+          nextSpawnInterval = 45 + Math.floor(Math.random() * 45);
+        }
+      }
+
+      const dogRect = { x: dog.x + 5, y: dog.y + 5, w: dog.w - 10, h: dog.h - 5 };
+      const nextObjects = [];
+      for (const obj of objects) {
+        obj.animTick++;
+        obj.x -= obj.speed;
+        if (rectsOverlap(dogRect, obj)) {
+          if (obj.kind === Kind.KCAL) {
+            score += 30;
+            happyAnim = 24;
+            hearts.push({ x: dog.x + 20, y: dog.y - 10, vy: -1.5, life: 40 });
+            continue;
+          }
+          gameOver = true;
+        }
+        if (obj.x + obj.w >= 0) nextObjects.push(obj);
+      }
+      objects = nextObjects;
+    }
+
+    function render() {
+      const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+      grad.addColorStop(0, "#a5dcff");
+      grad.addColorStop(1, "#e1f5ff");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, WIDTH, GROUND_Y);
+
+      drawBirds();
+      drawTrees();
+      drawWinds();
+
+      ctx.fillStyle = "#6ebe5a";
+      ctx.fillRect(0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y);
+      ctx.fillStyle = "#5aa548";
+      ctx.fillRect(0, GROUND_Y, WIDTH, 6);
+
+      drawDog(dog.x, dog.y, dog.w, dog.h, false);
+      if (bossActive) {
+        drawDog(bossX, bossY, bossWidth, bossHeight, true);
+        drawMeroGauge();
+      }
+      for (const obj of objects) drawObject(obj);
+
+      ctx.fillStyle = "#ff508c";
+      ctx.font = "bold 24px sans-serif";
+      for (const h of hearts) ctx.fillText("♥", h.x, h.y);
+
+      ctx.fillStyle = "#444";
+      ctx.font = "bold 20px sans-serif";
+      ctx.fillText(`SCORE: ${score}`, 20, 35);
+
+      ctx.font = "14px sans-serif";
+      if (bossActive && !bossDefeatedAnim) {
+        ctx.fillStyle = "#c81e5a";
+        ctx.fillText(`【E / Enter】甘える（+${charmGain}%）  【Space×2】2段ジャンプ  【B】吠える`, 20, 60);
+      } else {
+        ctx.fillStyle = "#444";
+        ctx.fillText("【Space×2】2段ジャンプ：石をよけて、カリカリを食べよう  【B】吠える", 20, 60);
+      }
+
+      if (gameOver) {
+        ctx.fillStyle = "rgba(0,0,0,0.55)";
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 40px sans-serif";
+        ctx.fillText("GAME OVER", WIDTH / 2 - 125, HEIGHT / 2 - 10);
+        ctx.font = "20px sans-serif";
+        ctx.fillText("Spaceキーでリスタート", WIDTH / 2 - 110, HEIGHT / 2 + 30);
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        jump();
+      } else if (e.code === "KeyE" || e.code === "Enter") {
+        doCharmAction();
+      } else if (e.code === "KeyB") {
+        bark();
+      }
+    });
+
+    document.getElementById("btnJump").addEventListener("click", jump);
+    document.getElementById("btnCharm").addEventListener("click", doCharmAction);
+    document.getElementById("btnBark").addEventListener("click", bark);
+
+    resetGame();
+    setInterval(() => {
+      update();
+      render();
+    }, 16);
+  </script>
+</body>
+</html>
