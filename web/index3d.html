@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>お散歩わんこ 3D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      overflow: hidden;
+      background: #9fd8ff;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #222;
+    }
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+    }
+    .hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 12px;
+    }
+    .panel {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(6px);
+      border-radius: 14px;
+      padding: 10px 16px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    }
+    #score {
+      font-size: 20px;
+      font-weight: 800;
+      color: #333;
+    }
+    #hint {
+      font-size: 13px;
+      color: #444;
+      margin-top: 4px;
+    }
+    #boss-bar-wrap {
+      display: none;
+      min-width: 240px;
+    }
+    .bar-bg {
+      width: 100%;
+      height: 18px;
+      background: #fff;
+      border: 2px solid #b4285a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    #boss-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: #ff69a0;
+      transition: width 0.1s linear;
+    }
+    #boss-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #b4285a;
+      text-align: center;
+    }
+    #toast {
+      position: fixed;
+      top: 22%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 24px;
+      font-weight: 900;
+      color: #ff4f8d;
+      text-shadow: 0 2px 8px rgba(255, 255, 255, 0.95);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    #gameover {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 10;
+    }
+    #gameover h1 {
+      font-size: 44px;
+      letter-spacing: 2px;
+    }
+    .controls {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: min(720px, 95%);
+      z-index: 5;
+    }
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+    }
+    button.charm {
+      background: #ff69a0;
+      color: #fff;
+    }
+    button:active { transform: translateY(1px); }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <div class="hud">
+    <div class="panel">
+      <div id="score">SCORE: 0</div>
+      <div id="hint">【Space×2】2段ジャンプ 【B】吠える</div>
+    </div>
+    <div class="panel" id="boss-bar-wrap">
+      <div id="boss-label">メロメロ度: 0% (Lv.1)</div>
+      <div class="bar-bg"><div id="boss-bar-fill"></div></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <div id="gameover">
+    <h1>GAME OVER</h1>
+    <div>Spaceキー または ジャンプボタン でリスタート</div>
+  </div>
+
+  <div class="controls">
+    <button id="btnJump">2段ジャンプ (Space)</button>
+    <button id="btnCharm" class="charm">甘える・じゃれつく (E / Enter)</button>
+    <button id="btnBark">吠える (B)</button>
+  </div>
+
+  <script type="module">
+    import * as THREE from "https://unpkg.com/three@0.160.0/build/three.module.js";
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xa5dcff);
+    scene.fog = new THREE.Fog(0xdaf2ff, 22, 65);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(-1.5, 4.4, 13.5);
+    camera.lookAt(2.2, 1.2, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.getElementById("canvas-wrap").appendChild(renderer.domElement);
+
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x6ebe5a, 0.95);
+    scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+    sun.position.set(10, 18, 12);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -18;
+    sun.shadow.camera.right = 22;
+    sun.shadow.camera.top = 14;
+    sun.shadow.camera.bottom = -10;
+    scene.add(sun);
+
+    const groundGeo = new THREE.PlaneGeometry(120, 40);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x6ebe5a, roughness: 0.9 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const pathGeo = new THREE.PlaneGeometry(120, 3.2);
+    const pathMat = new THREE.MeshStandardMaterial({ color: 0xdfcba8, roughness: 1.0 });
+    const path = new THREE.Mesh(pathGeo, pathMat);
+    path.rotation.x = -Math.PI / 2;
+    path.position.y = 0.01;
+    path.receiveShadow = true;
+    scene.add(path);
+
+    function createDogMesh(isBoss) {
+      const g = new THREE.Group();
+      const s = isBoss ? 1.85 : 1.0;
+      const bodyColor = isBoss ? 0x6e4b37 : 0xe0a466;
+      const darkColor = isBoss ? 0x462d1e : 0x986236;
+
+      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor });
+      const darkMat = new THREE.MeshStandardMaterial({ color: darkColor });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfaeada });
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x221612 });
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.5 * s, 0.72 * s, 0.75 * s), bodyMat);
+      body.position.set(0, 0.85 * s, 0);
+      body.castShadow = true;
+      g.add(body);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.45 * s, 16, 16), bodyMat);
+      const dir = isBoss ? -1 : 1;
+      head.position.set(dir * 0.72 * s, 1.32 * s, 0);
+      head.castShadow = true;
+      g.add(head);
+
+      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.22 * s, 12, 12), isBoss ? bodyMat : whiteMat);
+      snout.scale.set(1.2, 0.85, 0.9);
+      snout.position.set(dir * 1.06 * s, 1.24 * s, 0);
+      g.add(snout);
+
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.08 * s, 10, 10), eyeMat);
+      nose.position.set(dir * 1.28 * s, 1.28 * s, 0);
+      g.add(nose);
+
+      for (const zSign of [-1, 1]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06 * s, 8, 8), eyeMat);
+        eye.position.set(dir * 1.03 * s, 1.44 * s, zSign * 0.22 * s);
+        g.add(eye);
+
+        const ear = new THREE.Mesh(new THREE.BoxGeometry(0.2 * s, 0.42 * s, 0.14 * s), darkMat);
+        ear.position.set(dir * 0.56 * s, 1.56 * s, zSign * 0.34 * s);
+        ear.rotation.z = dir * -0.25;
+        ear.castShadow = true;
+        g.add(ear);
+      }
+
+      if (!isBoss) {
+        const collar = new THREE.Mesh(
+          new THREE.TorusGeometry(0.32, 0.06, 10, 20),
+          new THREE.MeshStandardMaterial({ color: 0xe14b55 })
+        );
+        collar.rotation.y = Math.PI / 2;
+        collar.position.set(0.48, 1.06, 0);
+        g.add(collar);
+      }
+
+      const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * s, 0.09 * s, 0.65 * s, 8), darkMat);
+      tail.position.set(-dir * 0.85 * s, 1.15 * s, 0);
+      tail.rotation.z = dir * 0.55;
+      tail.castShadow = true;
+      g.add(tail);
+
+      const legs = [];
+      const legGeo = new THREE.BoxGeometry(0.2 * s, 0.58 * s, 0.2 * s);
+      for (const [lx, lz] of [
+        [-0.48 * s, 0.22 * s],
+        [-0.48 * s, -0.22 * s],
+        [0.48 * s, 0.22 * s],
+        [0.48 * s, -0.22 * s],
+      ]) {
+        const leg = new THREE.Mesh(legGeo, darkMat);
+        leg.position.set(lx, 0.3 * s, lz);
+        leg.castShadow = true;
+        g.add(leg);
+        legs.push(leg);
+      }
+
+      return { group: g, tail, legs };
+    }
+
+    function createTreeMesh(roundCrown, scale) {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18 * scale, 0.25 * scale, 1.6 * scale, 8),
+        new THREE.MeshStandardMaterial({ color: 0x8d6342 })
+      );
+      trunk.position.y = 0.8 * scale;
+      trunk.castShadow = true;
+      g.add(trunk);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x4ca65a });
+      if (roundCrown) {
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(0.95 * scale, 12, 12), leafMat);
+        crown.position.y = 2.0 * scale;
+        crown.castShadow = true;
+        g.add(crown);
+      } else {
+        const crown = new THREE.Mesh(new THREE.ConeGeometry(0.95 * scale, 2.2 * scale, 10), leafMat);
+        crown.position.y = 2.3 * scale;
+        crown.castShadow = true;
+        g.add(crown);
+      }
+      return g;
+    }
+
+    function createObjectMesh(kind) {
+      const g = new THREE.Group();
+      if (kind === "KCAL") {
+        const m = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.32, 0),
+          new THREE.MeshStandardMaterial({ color: 0xd98636, emissive: 0x4a2400 })
+        );
+        m.castShadow = true;
+        g.add(m);
+      } else if (kind === "STONE") {
+        const m = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.5, 0),
+          new THREE.MeshStandardMaterial({ color: 0x7b818c, roughness: 0.95 })
+        );
+        m.scale.set(1.15, 0.85, 1.0);
+        m.position.y = 0.4;
+        m.castShadow = true;
+        g.add(m);
+      } else if (kind === "BONE") {
+        const mat = new THREE.MeshStandardMaterial({ color: 0xf7f1e1 });
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.85, 10), mat);
+        bar.rotation.z = Math.PI / 2;
+        bar.castShadow = true;
+        g.add(bar);
+        for (const ox of [-0.42, 0.42]) {
+          for (const oz of [-0.14, 0.14]) {
+            const ball = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), mat);
+            ball.position.set(ox, 0, oz);
+            g.add(ball);
+          }
+        }
+      } else if (kind === "TRASH") {
+        const bin = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.42, 0.36, 0.95, 12),
+          new THREE.MeshStandardMaterial({ color: 0x5c636e })
+        );
+        bin.position.y = 0.48;
+        bin.castShadow = true;
+        g.add(bin);
+        const lid = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.46, 0.46, 0.12, 12),
+          new THREE.MeshStandardMaterial({ color: 0x454a54 })
+        );
+        lid.position.y = 0.98;
+        g.add(lid);
+      } else if (kind === "SQUIRREL") {
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xcc7b3f });
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 12), bodyMat);
+        body.position.y = 0.38;
+        body.castShadow = true;
+        g.add(body);
+        const tail = new THREE.Mesh(
+          new THREE.SphereGeometry(0.32, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0xa65824 })
+        );
+        tail.scale.set(0.7, 1.35, 0.7);
+        tail.position.set(0.38, 0.65, 0);
+        g.add(tail);
+      }
+      return g;
+    }
+
+    const scoreEl = document.getElementById("score");
+    const hintEl = document.getElementById("hint");
+    const bossWrapEl = document.getElementById("boss-bar-wrap");
+    const bossLabelEl = document.getElementById("boss-label");
+    const bossFillEl = document.getElementById("boss-bar-fill");
+    const toastEl = document.getElementById("toast");
+    const gameoverEl = document.getElementById("gameover");
+
+    const player = createDogMesh(false);
+    player.group.position.set(-4.5, 0, 0);
+    scene.add(player.group);
+
+    const boss = createDogMesh(true);
+    boss.group.visible = false;
+    scene.add(boss.group);
+
+    let dogY, vy, jumpCount, isJumping;
+    let score, nextBossScore, gameOver, tick;
+    let spawnTimer, nextSpawnInterval;
+    let charmAnim, happyAnim, barkAnim, nextBarkTimer;
+    let bossActive, bossX, bossTargetX, meroGauge, bossesDefeated, charmGain;
+    let bossDefeatedAnim, bossDefeatTimer, bossAttackTimer, nextBossAttackInterval;
+    let objects = [];
+    let hearts = [];
+    let trees = [];
+    let toastTimer = 0;
+
+    function showToast(text, frames = 35) {
+      toastEl.textContent = text;
+      toastEl.style.opacity = "1";
+      toastTimer = frames;
+    }
+
+    function clearList(arr) {
+      for (const item of arr) scene.remove(item.mesh);
+      arr.length = 0;
+    }
+
+    function spawnHeart(x, y, z) {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xff5a96, emissive: 0x701036 })
+      );
+      m.position.set(x, y, z);
+      scene.add(m);
+      hearts.push({ mesh: m, vy: 0.06, life: 45 });
+    }
+
+    function resetGame() {
+      clearList(objects);
+      clearList(hearts);
+      clearList(trees);
+
+      dogY = 0;
+      vy = 0;
+      jumpCount = 0;
+      isJumping = false;
+      player.group.position.set(-4.5, 0, 0);
+
+      score = 0;
+      nextBossScore = 100;
+      gameOver = false;
+      tick = 0;
+      spawnTimer = 0;
+      nextSpawnInterval = 65;
+
+      charmAnim = 0;
+      happyAnim = 0;
+      barkAnim = 0;
+      nextBarkTimer = 180;
+
+      bossActive = false;
+      boss.group.visible = false;
+      bossX = 18;
+      bossTargetX = 5.5;
+      meroGauge = 0;
+      bossesDefeated = 0;
+      charmGain = 12;
+      bossDefeatedAnim = false;
+      bossDefeatTimer = 0;
+      bossAttackTimer = 0;
+      nextBossAttackInterval = 45;
+
+      for (const tx of [-8, 0, 8, 16, 24]) {
+        const s = 0.8 + Math.random() * 0.6;
+        const mesh = createTreeMesh(Math.random() < 0.5, s);
+        mesh.position.set(tx, 0, -4.5 - Math.random() * 5.5);
+        scene.add(mesh);
+        trees.push({ mesh, speed: 0.09 });
+      }
+
+      gameoverEl.style.display = "none";
+      bossWrapEl.style.display = "none";
+      scoreEl.textContent = "SCORE: 0";
+      hintEl.textContent = "【Space×2】2段ジャンプ 【B】吠える";
+    }
+
+    function jump() {
+      if (gameOver) {
+        resetGame();
+        return;
+      }
+      if (jumpCount < 2) {
+        isJumping = true;
+        vy = jumpCount === 0 ? 0.34 : 0.30;
+        jumpCount++;
+      }
+    }
+
+    function doCharmAction() {
+      if (!bossActive || bossDefeatedAnim || bossX > bossTargetX + 0.5 || gameOver) return;
+      charmAnim = 20;
+      meroGauge = Math.min(100, meroGauge + charmGain);
+      spawnHeart(player.group.position.x + 1.0, dogY + 2.0, 0);
+      spawnHeart(bossX + (Math.random() - 0.5) * 1.2, 3.0, 0);
+      showToast("すりすり♪");
+      if (meroGauge >= 100) {
+        bossDefeatedAnim = true;
+        happyAnim = 45;
+        clearList(objects);
+        showToast("メロメロ完了！♥", 60);
+      }
+    }
+
+    function bark() {
+      if (gameOver) return;
+      barkAnim = 24;
+      showToast("ワン！");
+    }
+
+    function update() {
+      if (gameOver) return;
+      tick++;
+
+      if (toastTimer > 0) {
+        toastTimer--;
+        if (toastTimer === 0) toastEl.style.opacity = "0";
+      }
+      if (charmAnim > 0) charmAnim--;
+      if (happyAnim > 0) happyAnim--;
+      if (barkAnim > 0) barkAnim--;
+
+      nextBarkTimer--;
+      if (nextBarkTimer <= 0) {
+        barkAnim = 22;
+        showToast("ワン！");
+        nextBarkTimer = 220 + Math.floor(Math.random() * 180);
+      }
+
+      if (isJumping) {
+        dogY += vy;
+        vy -= 0.02;
+        if (dogY <= 0) {
+          dogY = 0;
+          vy = 0;
+          isJumping = false;
+          jumpCount = 0;
+        }
+      }
+      player.group.position.y = dogY;
+
+      const legSwing = Math.sin(tick * 0.25) * 0.45;
+      player.legs[0].rotation.z = legSwing;
+      player.legs[1].rotation.z = -legSwing;
+      player.legs[2].rotation.z = -legSwing;
+      player.legs[3].rotation.z = legSwing;
+      const tailSpeed = happyAnim > 0 || charmAnim > 0 ? 0.75 : 0.28;
+      player.tail.rotation.x = Math.sin(tick * tailSpeed) * 0.55;
+
+      for (const t of trees) {
+        t.mesh.position.x -= t.speed;
+        if (t.mesh.position.x < -16) {
+          t.mesh.position.x = 26 + Math.random() * 6;
+          t.mesh.position.z = -4.5 - Math.random() * 5.5;
+        }
+      }
+
+      hearts = hearts.filter((h) => {
+        h.mesh.position.y += h.vy;
+        h.life--;
+        if (h.life <= 0) {
+          scene.remove(h.mesh);
+          return false;
+        }
+        return true;
+      });
+
+      if (!bossActive && score >= nextBossScore) {
+        bossActive = true;
+        boss.group.visible = true;
+        bossX = 18;
+        boss.group.position.set(bossX, 0, 0);
+        meroGauge = 0;
+        bossDefeatedAnim = false;
+        bossDefeatTimer = 0;
+        bossAttackTimer = 0;
+        clearList(objects);
+        bossWrapEl.style.display = "block";
+      }
+
+      if (bossActive) {
+        boss.group.position.x = bossX;
+        boss.tail.rotation.x = Math.sin(tick * 0.22) * 0.4;
+        bossFillEl.style.width = `${meroGauge}%`;
+        bossLabelEl.textContent = bossDefeatedAnim
+          ? "メロメロ完了！♥"
+          : `メロメロ度: ${meroGauge}% (Lv.${bossesDefeated + 1})`;
+        hintEl.textContent = `【E / Enter】甘える（+${charmGain}%） 【Space×2】2段ジャンプ 【B】吠える`;
+
+        if (bossDefeatedAnim) {
+          bossDefeatTimer++;
+          if (bossDefeatTimer % 10 === 0) {
+            spawnHeart(bossX + (Math.random() - 0.5) * 1.5, 2.8, 0);
+          }
+          if (bossDefeatTimer > 90) {
+            bossX += 0.22;
+            if (bossX > 20) {
+              bossActive = false;
+              boss.group.visible = false;
+              bossWrapEl.style.display = "none";
+              bossesDefeated++;
+              charmGain = Math.max(4, 12 - bossesDefeated * 2);
+              score += 500;
+              nextBossScore = score + 300;
+              hintEl.textContent = "【Space×2】2段ジャンプ 【B】吠える";
+            }
+          }
+        } else if (bossX > bossTargetX) {
+          bossX -= 0.14;
+        } else {
+          bossAttackTimer++;
+          if (bossAttackTimer >= nextBossAttackInterval) {
+            const kind = Math.random() < 0.5 ? "STONE" : "BONE";
+            const mesh = createObjectMesh(kind);
+            const y = kind === "BONE" ? 0.5 + Math.floor(Math.random() * 2) * 0.9 : 0;
+            mesh.position.set(bossX - 1.2, y, 0);
+            scene.add(mesh);
+            objects.push({ mesh, kind, speed: 0.26, yBase: y, tick: 0 });
+            bossAttackTimer = 0;
+            nextBossAttackInterval = 40 + Math.floor(Math.random() * 35);
+          }
+        }
+      } else {
+        if (tick % 10 === 0) score++;
+        spawnTimer++;
+        if (spawnTimer >= nextSpawnInterval) {
+          const r = Math.random() * 100;
+          let kind = "STONE";
+          let y = 0;
+          let speed = 0.22;
+          if (r < 25) {
+            kind = "KCAL";
+            y = 1.4 + Math.random() * 2.2;
+          } else if (r < 50) {
+            kind = "STONE";
+          } else if (r < 70) {
+            kind = "BONE";
+            y = 0.4 + (Math.random() < 0.5 ? 0 : 0.8);
+          } else if (r < 86) {
+            kind = "TRASH";
+          } else {
+            kind = "SQUIRREL";
+            speed = 0.26;
+          }
+          const mesh = createObjectMesh(kind);
+          mesh.position.set(17, y, 0);
+          scene.add(mesh);
+          objects.push({ mesh, kind, speed, yBase: y, tick: 0 });
+          spawnTimer = 0;
+          nextSpawnInterval = 45 + Math.floor(Math.random() * 40);
+        }
+      }
+
+      const px = player.group.position.x;
+      const py = dogY + 0.85;
+      objects = objects.filter((o) => {
+        o.tick++;
+        o.mesh.position.x -= o.speed;
+        if (o.kind === "SQUIRREL") {
+          o.mesh.position.y = o.yBase + Math.abs(Math.sin(o.tick * 0.25)) * 0.5;
+        }
+        if (o.kind === "KCAL") {
+          o.mesh.rotation.y += 0.06;
+        }
+        const dx = Math.abs(o.mesh.position.x - px);
+        const dy = Math.abs((o.mesh.position.y + 0.45) - py);
+        if (dx < 0.95 && dy < 0.85) {
+          if (o.kind === "KCAL") {
+            score += 30;
+            happyAnim = 24;
+            spawnHeart(px, dogY + 2.0, 0);
+            showToast("わーい♪", 25);
+            scene.remove(o.mesh);
+            return false;
+          } else {
+            gameOver = true;
+            gameoverEl.style.display = "flex";
+          }
+        }
+        if (o.mesh.position.x < -14) {
+          scene.remove(o.mesh);
+          return false;
+        }
+        return true;
+      });
+
+      scoreEl.textContent = `SCORE: ${score}`;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        jump();
+      } else if (e.code === "KeyE" || e.code === "Enter") {
+        doCharmAction();
+      } else if (e.code === "KeyB") {
+        bark();
+      }
+    });
+
+    document.getElementById("btnJump").addEventListener("click", jump);
+    document.getElementById("btnCharm").addEventListener("click", doCharmAction);
+    document.getElementById("btnBark").addEventListener("click", bark);
+
+    resetGame();
+    animate();
+  </script>
+</body>
+</html>
