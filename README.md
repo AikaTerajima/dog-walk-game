@@ -17,3 +17,9 @@ Eclipse + JDK 21（Swing）で作成した 2D 横スクロールアクション�
 ```bash
 javac -encoding UTF-8 -d bin src/DogWalkGame.java
 java -cp bin DogWalkGame
+```
+
+##　操作方法
+Space（×2）: 2段ジャンプ / ゲームオーバー時のリスタート
+E / Enter: ボス戦での甘える・じゃれつくアクション
+B: 吠える
