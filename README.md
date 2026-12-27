@@ -1,1 +1,19 @@
-# dog-walk-game
+# お散歩わんこ 2D (DogWalkGame)
+
+Eclipse + JDK 21（Swing）で作成した 2D 横スクロールアクションゲームです。  
+ブラウザで手軽に共有できるよう、HTML5 Canvas への移植版（`web/index.html`）も用意しています。
+
+## ファイル構成
+- Java Swing 版（本体）: `src/DogWalkGame.java`
+- ブラウザ移植版: `web/index.html`
+
+## 主な実装・工夫した点
+- `javax.swing.Timer` による約60FPSループと2段ジャンプ物理演算
+- `enum Kind` によるおやつ・障害物（石、骨、ゴミ、リス）の種別管理
+- ボス戦のメロメロゲージ演出と、撃破回数に応じた上昇値減衰
+- 木・鳥・風の背景レイヤーと、しっぽ振り・喜び・吠えアニメーション
+
+## 実行方法（Java 21）
+```bash
+javac -encoding UTF-8 -d bin src/DogWalkGame.java
+java -cp bin DogWalkGame
