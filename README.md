@@ -8,6 +8,10 @@ Eclipse + JDK 21（Swing）で作成した 2D 横スクロールアクション�
 - Java Swing 版（本体）: `src/DogWalkGame.java`
 - ブラウザ移植版: `web/index.html`
 
+## ブラウザで遊ぶ（GitHub Pages）
+- 2D版（HTML5 Canvas）: https://aikaterajima.github.io/dog-walk-game/web/
+- 3D版（Three.js）: https://aikaterajima.github.io/dog-walk-game/web/index3d.html
+
 ## 主な実装・工夫した点
 - `javax.swing.Timer` による約60FPSループと2段ジャンプ物理演算
 - `enum Kind` によるおやつ・障害物（石、骨、ゴミ、リス）の種別管理
