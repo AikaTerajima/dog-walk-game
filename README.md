@@ -1,3 +1,4 @@
+<img width="1014" height="540" alt="犬散歩" src="https://github.com/user-attachments/assets/23cbdf8f-faa8-4872-9ad8-0db591843db2" />
 # お散歩わんこ 2D (DogWalkGame)
 
 Eclipse + JDK 21（Swing）で作成した 2D 横スクロールアクションゲームです。  
